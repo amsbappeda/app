@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-  <title>Mantul - Bappeda Kepri</title>
+  <title>siMantul - Bappeda Kepri</title>
   <link rel="icon" href="https://i.ibb.co.com/5gP7Gv1J/Logokepri.png" />
-  <style>
+<style>
     html, body {
       margin: 0;
       padding: 0;
@@ -41,5 +41,43 @@
       allow="fullscreen; camera; microphone; display-capture; geolocation;">
     </iframe>
   </div>
+  <script>
+    // Jembatan routing hash <-> aplikasi GAS (di dalam iframe).
+    // URL contoh: https://username.github.io/repo/#/laporan
+    (function () {
+      var appWin = null, appOrigin = null;
+
+      // Hanya terima pesan dari domain tempat aplikasi GAS dijalankan
+      function asalSah(origin) {
+        try { return /\.googleusercontent\.com$/.test(new URL(origin).hostname); }
+        catch (e) { return false; }
+      }
+
+      function kirimKeApp() {
+        if (appWin) appWin.postMessage({ type: 'route', hash: location.hash }, appOrigin);
+      }
+
+      window.addEventListener('message', function (e) {
+        if (!asalSah(e.origin)) return;
+        var d = e.data || {};
+        appWin = e.source;
+        appOrigin = e.origin;
+
+        if (d.type === 'ready') { kirimKeApp(); return; }   // aplikasi siap -> kirim hash saat ini
+
+        if (d.type === 'route' && typeof d.hash === 'string') {
+          if (d.hash === '') {                               // logout -> bersihkan hash
+            if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+            return;
+          }
+          // hanya format #/namahalaman (huruf kecil) yang diterima
+          if (/^#\/[a-z]+$/.test(d.hash) && d.hash !== location.hash) location.hash = d.hash;
+        }
+      });
+
+      // Tombol back/forward browser atau hash diubah manual
+      window.addEventListener('hashchange', kirimKeApp);
+    })();
+  </script>
 </body>
 </html>
